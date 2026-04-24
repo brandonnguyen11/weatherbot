@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Kalshi Bot</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* ── Reset & Root ─────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:        #0a0c0f;
+  --surface:   #111418;
+  --surface2:  #181c22;
+  --border:    #1f2730;
+  --green:     #00d084;
+  --green2:    #00ff9d;
+  --red:       #ff3b5c;
+  --amber:     #f5a623;
+  --blue:      #4a9eff;
+  --text:      #e2e8f0;
+  --muted:     #4a5568;
+  --muted2:    #718096;
+  --glow:      rgba(0,208,132,0.15);
+}
+
+body {
+  width: 400px;
+  min-height: 560px;
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Syne', sans-serif;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+/* ── Top Bar ──────────────────────────────────────────── */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 18px 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+.logo-area { display: flex; align-items: center; gap: 10px; }
+.logo-box {
+  width: 34px; height: 34px; border-radius: 10px;
+  background: linear-gradient(135deg, #00d084, #00ff9d);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 17px;
+  box-shadow: 0 0 16px var(--glow);
+}
+.logo-text { font-size: 16px; font-weight: 800; color: #fff; letter-spacing: -0.02em; }
+.logo-sub  { font-size: 10px; color: var(--muted2); font-family: 'DM Mono', monospace; margin-top: 1px; letter-spacing: 0.06em; }
+
+.top-right { display: flex; align-items: center; gap: 10px; }
+.pill-status {
+  display: flex; align-items: center; gap: 6px;
+  padding: 4px 10px; border-radius: 20px;
+  border: 1px solid var(--border);
+  font-size: 11px; font-family: 'DM Mono', monospace;
+  color: var(--muted2); background: var(--surface2);
+  transition: all 0.3s;
+}
+.pill-status.on { border-color: var(--green); color: var(--green); background: rgba(0,208,132,0.08); }
+.status-dot {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: var(--muted); transition: all 0.3s;
+}
+.status-dot.on {
+  background: var(--green);
+  box-shadow: 0 0 6px var(--green);
+  animation: blink 2s infinite;
+}
+@keyframes blink {
+  0%,100% { opacity: 1; } 50% { opacity: 0.4; }
+}
+
+/* ── Tab Nav ──────────────────────────────────────────── */
+.tabs {
+  display: flex;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+.tab {
+  flex: 1; padding: 10px 4px;
+  text-align: center;
+  font-size: 12px; font-weight: 700;
+  letter-spacing: 0.06em; text-transform: uppercase;
+  color: var(--muted2); cursor: pointer;
+  border-bottom: 2px solid transparent;
+  transition: all 0.2s;
+}
+.tab.active { color: var(--green); border-bottom-color: var(--green); }
+.tab:hover:not(.active) { color: var(--text); }
+
+/* ── Panels ───────────────────────────────────────────── */
+.panel { display: none; padding: 16px 18px; }
+.panel.active { display: block; }
+
+/* ── Portfolio Section (Trade panel top) ─────────────── */
+.port-header { text-align: center; padding: 10px 0 18px; }
+.port-label { font-size: 11px; color: var(--muted2); font-family: 'DM Mono', monospace; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 6px; }
+.port-value { font-size: 38px; font-weight: 800; color: #fff; letter-spacing: -0.03em; line-height: 1; }
+.port-change { font-size: 13px; margin-top: 4px; font-family: 'DM Mono', monospace; }
+.port-change.pos { color: var(--green); }
+.port-change.neg { color: var(--red); }
+
+/* ── Bet Size Control ─────────────────────────────────── */
+.section-label {
+  font-size: 10px; font-weight: 700; letter-spacing: 0.12em;
+  text-transform: uppercase; color: var(--muted2);
+  font-family: 'DM Mono', monospace;
+  margin-bottom: 10px;
+}
+
+.bet-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 14px 16px;
+  margin-bottom: 12px;
+}
+.bet-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.bet-amount {
+  font-size: 28px; font-weight: 800; color: var(--green);
+  font-family: 'DM Mono', monospace;
+  letter-spacing: -0.02em;
+}
+.bet-unit { font-size: 12px; color: var(--muted2); margin-top: 4px; font-family: 'DM Mono', monospace; }
+
+/* Slider */
+.slider-wrap { position: relative; padding: 4px 0; }
+input[type=range] {
+  -webkit-appearance: none;
+  width: 100%; height: 4px;
+  border-radius: 4px;
+  background: var(--border);
+  outline: none;
+  cursor: pointer;
+}
+input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 20px; height: 20px;
+  border-radius: 50%;
+  background: var(--green);
+  box-shadow: 0 0 10px var(--glow);
+  cursor: pointer;
+  transition: transform 0.15s;
+}
+input[type=range]::-webkit-slider-thumb:hover { transform: scale(1.2); }
+
+.slider-ticks {
+  display: flex; justify-content: space-between;
+  margin-top: 6px;
+}
+.tick { font-size: 10px; color: var(--muted); font-family: 'DM Mono', monospace; cursor: pointer; transition: color 0.15s; }
+.tick:hover { color: var(--green); }
+
+/* Quick-pick chips */
+.chips { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+.chip {
+  padding: 5px 12px; border-radius: 20px;
+  border: 1px solid var(--border);
+  font-size: 11px; font-weight: 700;
+  font-family: 'DM Mono', monospace;
+  color: var(--muted2); cursor: pointer;
+  background: var(--surface2);
+  transition: all 0.15s;
+}
+.chip:hover, .chip.active {
+  border-color: var(--green); color: var(--green);
+  background: rgba(0,208,132,0.08);
+}
+
+/* ── Settings card ────────────────────────────────────── */
+.settings-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 14px 16px;
+  margin-bottom: 12px;
+}
+.setting-row {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--border);
+}
+.setting-row:last-child { border-bottom: none; padding-bottom: 0; }
+.setting-row:first-child { padding-top: 0; }
+.setting-key { font-size: 13px; font-weight: 600; color: var(--text); }
+.setting-desc { font-size: 11px; color: var(--muted2); margin-top: 1px; }
+
+/* Toggle switch */
+.toggle { position: relative; width: 38px; height: 22px; flex-shrink: 0; }
+.toggle input { opacity: 0; width: 0; height: 0; }
+.toggle-slider {
+  position: absolute; inset: 0;
+  background: var(--border); border-radius: 22px;
+  cursor: pointer; transition: background 0.2s;
+}
+.toggle-slider::before {
+  content: ''; position: absolute;
+  width: 16px; height: 16px; border-radius: 50%;
+  background: var(--muted2);
+  left: 3px; top: 3px;
+  transition: all 0.2s;
+}
+.toggle input:checked + .toggle-slider { background: var(--green); }
+.toggle input:checked + .toggle-slider::before {
+  transform: translateX(16px);
+  background: #fff;
+}
+
+/* ── API Key Section ──────────────────────────────────── */
+.api-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 14px 16px;
+  margin-bottom: 12px;
+}
+.api-label { font-size: 12px; font-weight: 700; color: var(--text); margin-bottom: 6px; }
+.api-sub   { font-size: 11px; color: var(--muted2); margin-bottom: 10px; line-height: 1.5; }
+
+.input-group { position: relative; margin-bottom: 8px; }
+.input-group input {
+  width: 100%; padding: 10px 42px 10px 12px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--text);
+  font-size: 12px; font-family: 'DM Mono', monospace;
+  outline: none; transition: border-color 0.2s;
+}
+.input-group input:focus { border-color: var(--green); }
+.input-group input::placeholder { color: var(--muted); }
+.eye-btn {
+  position: absolute; right: 10px; top: 50%;
+  transform: translateY(-50%);
+  background: none; border: none; cursor: pointer;
+  color: var(--muted2); font-size: 15px;
+  transition: color 0.15s;
+}
+.eye-btn:hover { color: var(--text); }
+
+.api-status {
+  display: flex; align-items: center; gap: 6px;
+  font-size: 11px; font-family: 'DM Mono', monospace;
+  padding: 6px 10px; border-radius: 8px;
+  margin-top: 4px;
+}
+.api-status.ok  { background: rgba(0,208,132,0.1); color: var(--green); }
+.api-status.err { background: rgba(255,59,92,0.1); color: var(--red); }
+.api-status.idle { color: var(--muted2); background: var(--surface2); }
+
+/* ── Buttons ──────────────────────────────────────────── */
+.btn-row { display: flex; gap: 8px; margin-top: 14px; }
+.btn {
+  flex: 1; padding: 11px;
+  border: none; border-radius: 12px;
+  font-family: 'Syne', sans-serif;
+  font-size: 13px; font-weight: 700;
+  cursor: pointer; letter-spacing: 0.04em;
+  transition: all 0.15s;
+}
+.btn-primary {
+  background: var(--green);
+  color: #000;
+  box-shadow: 0 4px 20px var(--glow);
+}
+.btn-primary:hover { background: var(--green2); transform: translateY(-1px); }
+.btn-primary:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+.btn-ghost {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--muted2);
+}
+.btn-ghost:hover { border-color: var(--red); color: var(--red); }
+.btn-ghost:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.btn-save {
+  width: 100%; padding: 11px;
+  background: var(--surface2);
+  border: 1px solid var(--green);
+  color: var(--green);
+  border-radius: 12px;
+  font-family: 'Syne', sans-serif;
+  font-size: 13px; font-weight: 700;
+  cursor: pointer; letter-spacing: 0.04em;
+  transition: all 0.15s; margin-top: 4px;
+}
+.btn-save:hover { background: rgba(0,208,132,0.1); }
+
+/* ── Activity Log Tab ─────────────────────────────────── */
+.log-scroll {
+  max-height: 380px; overflow-y: auto;
+}
+.log-scroll::-webkit-scrollbar { width: 3px; }
+.log-scroll::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+.log-item {
+  display: flex; gap: 10px; align-items: flex-start;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+  animation: fadeIn 0.3s ease;
+}
+@keyframes fadeIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+.log-item:last-child { border-bottom: none; }
+.log-dot {
+  width: 7px; height: 7px; border-radius: 50%; margin-top: 4px; flex-shrink: 0;
+}
+.log-dot.info    { background: var(--blue); }
+.log-dot.success { background: var(--green); }
+.log-dot.warn    { background: var(--amber); }
+.log-dot.error   { background: var(--red); }
+.log-body { flex: 1; min-width: 0; }
+.log-msg  { font-size: 12px; color: var(--text); line-height: 1.4; word-break: break-word; }
+.log-time { font-size: 10px; color: var(--muted); font-family: 'DM Mono', monospace; margin-top: 2px; }
+
+.empty-log {
+  text-align: center; padding: 40px 20px;
+  color: var(--muted); font-family: 'DM Mono', monospace; font-size: 12px;
+}
+.empty-log .icon { font-size: 32px; display: block; margin-bottom: 8px; opacity: 0.4; }
+
+/* ── Opportunities Tab ────────────────────────────────── */
+.opp-item {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin-bottom: 8px;
+  transition: border-color 0.2s;
+  position: relative; overflow: hidden;
+}
+.opp-item::before {
+  content: ''; position: absolute;
+  left: 0; top: 0; bottom: 0; width: 3px;
+}
+.opp-item.yes::before { background: var(--green); }
+.opp-item.no::before  { background: var(--red); }
+.opp-item:hover { border-color: rgba(0,208,132,0.4); }
+
+.opp-row1 { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+.opp-ticker { font-size: 13px; font-weight: 700; color: var(--text); font-family: 'DM Mono', monospace; }
+.opp-badge {
+  font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 6px;
+  font-family: 'DM Mono', monospace; letter-spacing: 0.05em;
+}
+.opp-badge.yes { background: rgba(0,208,132,0.15); color: var(--green); }
+.opp-badge.no  { background: rgba(255,59,92,0.15);  color: var(--red); }
+
+.opp-title { font-size: 12px; color: var(--muted2); margin-bottom: 8px; line-height: 1.4; }
+.opp-metrics { display: flex; gap: 16px; }
+.opp-metric { }
+.opp-metric-label { font-size: 10px; color: var(--muted); font-family: 'DM Mono', monospace; }
+.opp-metric-val   { font-size: 13px; font-weight: 700; font-family: 'DM Mono', monospace; color: var(--text); }
+.opp-metric-val.edge { color: var(--green); }
+
+.empty-opps {
+  text-align: center; padding: 50px 20px;
+  color: var(--muted); font-family: 'DM Mono', monospace; font-size: 12px;
+}
+.empty-opps .icon { font-size: 36px; display: block; margin-bottom: 10px; opacity: 0.3; }
+
+/* ── Forecast banner ──────────────────────────────────── */
+.forecast-bar {
+  display: flex; align-items: center; justify-content: space-between;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px 14px;
+  margin-bottom: 14px;
+}
+.fc-left { display: flex; align-items: center; gap: 10px; }
+.fc-icon { font-size: 24px; }
+.fc-city { font-size: 11px; color: var(--muted2); font-family: 'DM Mono', monospace; }
+.fc-temp { font-size: 22px; font-weight: 800; color: var(--amber); font-family: 'DM Mono', monospace; letter-spacing: -0.02em; }
+.fc-right { text-align: right; }
+.fc-updated { font-size: 10px; color: var(--muted); font-family: 'DM Mono', monospace; }
+.fc-model   { font-size: 11px; color: var(--muted2); margin-top: 2px; font-family: 'DM Mono', monospace; }
+
+/* ── Scan button (manual) ─────────────────────────────── */
+.btn-scan {
+  width: 100%; padding: 10px;
+  background: transparent; border: 1px solid var(--border);
+  color: var(--muted2); border-radius: 12px;
+  font-family: 'Syne', sans-serif; font-size: 12px; font-weight: 700;
+  cursor: pointer; transition: all 0.15s; letter-spacing: 0.06em;
+  text-transform: uppercase; margin-top: 4px;
+}
+.btn-scan:hover { border-color: var(--blue); color: var(--blue); }
+
+/* ── Trade Stats row ──────────────────────────────────── */
+.stats-row {
+  display: grid; grid-template-columns: repeat(3, 1fr);
+  gap: 8px; margin-bottom: 14px;
+}
+.stat-box {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px 12px;
+}
+.stat-box-label { font-size: 10px; color: var(--muted); font-family: 'DM Mono', monospace; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 4px; }
+.stat-box-val   { font-size: 18px; font-weight: 800; color: var(--text); font-family: 'DM Mono', monospace; }
+.stat-box-val.green { color: var(--green); }
+.stat-box-val.amber { color: var(--amber); }
+
+/* ── Daily limit bar ──────────────────────────────────── */
+.limit-bar-wrap { margin-bottom: 4px; }
+.limit-bar-top { display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 5px; font-family: 'DM Mono', monospace; }
+.limit-bar-track { height: 6px; background: var(--border); border-radius: 6px; overflow: hidden; }
+.limit-bar-fill  { height: 100%; background: var(--green); border-radius: 6px; transition: width 0.5s ease; }
+</style>
+</head>
+<body>
+
+<!-- Top Bar -->
+<div class="topbar">
+  <div class="logo-area">
+    <div class="logo-box">🌡️</div>
+    <div>
+      <div class="logo-text">KalshiBot</div>
+      <div class="logo-sub">LA HIGH TEMP · MOD</div>
+    </div>
+  </div>
+  <div class="top-right">
+    <div class="pill-status" id="pill-status">
+      <div class="status-dot" id="status-dot"></div>
+      <span id="status-text">IDLE</span>
+    </div>
+  </div>
+</div>
+
+<!-- Tab Nav -->
+<div class="tabs">
+  <div class="tab active" data-tab="trade">Trade</div>
+  <div class="tab" data-tab="opps">Signals</div>
+  <div class="tab" data-tab="log">Activity</div>
+  <div class="tab" data-tab="settings">Settings</div>
+</div>
+
+<!-- ═══ TRADE PANEL ═══════════════════════════════════════ -->
+<div class="panel active" id="panel-trade">
+
+  <!-- Portfolio value -->
+  <div class="port-header">
+    <div class="port-label">Portfolio Value</div>
+    <div class="port-value" id="port-value">$—</div>
+    <div class="port-change pos" id="port-change">— today</div>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats-row">
+    <div class="stat-box">
+      <div class="stat-box-label">Trades</div>
+      <div class="stat-box-val green" id="stat-trades">0</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-box-label">Spent</div>
+      <div class="stat-box-val amber" id="stat-spent">$0.00</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-box-label">Signals</div>
+      <div class="stat-box-val" id="stat-opps">0</div>
+    </div>
+  </div>
+
+  <!-- Daily limit -->
+  <div class="limit-bar-wrap" style="margin-bottom:14px;">
+    <div class="limit-bar-top">
+      <span style="color:var(--muted2)">Daily Limit</span>
+      <span id="limit-label" style="color:var(--text)">$0.00 / $75.00</span>
+    </div>
+    <div class="limit-bar-track">
+      <div class="limit-bar-fill" id="limit-fill" style="width:0%"></div>
+    </div>
+  </div>
+
+  <!-- Bet size card -->
+  <div class="section-label">Bet Size Per Trade</div>
+  <div class="bet-card">
+    <div class="bet-top">
+      <div>
+        <div class="bet-amount" id="bet-display">$0.50</div>
+        <div class="bet-unit">per prediction</div>
+      </div>
+      <div style="text-align:right;">
+        <div style="font-size:11px;color:var(--muted2);font-family:'DM Mono',monospace;">MAX/DAY</div>
+        <div style="font-size:16px;font-weight:800;color:var(--text);font-family:'DM Mono',monospace;" id="max-display">$75</div>
+      </div>
+    </div>
+    <div class="slider-wrap">
+      <input type="range" id="bet-slider" min="25" max="1000" step="25" value="50">
+      <div class="slider-ticks">
+        <span class="tick" data-val="25">$0.25</span>
+        <span class="tick" data-val="100">$1</span>
+        <span class="tick" data-val="250">$2.50</span>
+        <span class="tick" data-val="500">$5</span>
+        <span class="tick" data-val="1000">$10</span>
+      </div>
+    </div>
+    <div class="chips">
+      <div class="chip active" data-val="50">$0.50</div>
+      <div class="chip" data-val="100">$1.00</div>
+      <div class="chip" data-val="250">$2.50</div>
+      <div class="chip" data-val="500">$5.00</div>
+      <div class="chip" data-val="1000">$10.00</div>
+    </div>
+  </div>
+
+  <!-- Start/Stop -->
+  <div class="btn-row">
+    <button class="btn btn-primary" id="btn-start">▶ Start Bot</button>
+    <button class="btn btn-ghost"   id="btn-stop" disabled>■ Stop</button>
+  </div>
+  <button class="btn-scan" id="btn-scan" style="margin-top:8px;">↻ Manual Scan Now</button>
+</div>
+
+<!-- ═══ SIGNALS PANEL ══════════════════════════════════════ -->
+<div class="panel" id="panel-opps">
+  <div class="forecast-bar" id="forecast-bar" style="display:none">
+    <div class="fc-left">
+      <div class="fc-icon" id="fc-icon">☀️</div>
+      <div>
+        <div class="fc-city">Los Angeles, CA</div>
+        <div class="fc-temp" id="fc-temp">—°F</div>
+      </div>
+    </div>
+    <div class="fc-right">
+      <div class="fc-updated" id="fc-updated">—</div>
+      <div class="fc-model">Open-Meteo</div>
+    </div>
+  </div>
+  <div id="opp-list">
+    <div class="empty-opps">
+      <span class="icon">📡</span>
+      Start the bot to scan for signals
+    </div>
+  </div>
+</div>
+
+<!-- ═══ ACTIVITY LOG PANEL ════════════════════════════════ -->
+<div class="panel" id="panel-log">
+  <div class="log-scroll" id="log-scroll">
+    <div class="empty-log">
+      <span class="icon">📋</span>
+      No activity yet
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SETTINGS PANEL ════════════════════════════════════ -->
+<div class="panel" id="panel-settings">
+
+  <!-- API Key -->
+  <div class="section-label">Kalshi API Key</div>
+  <div class="api-card">
+    <div class="api-sub">Enter your Kalshi API Key ID to enable automatic trade execution. Get it from <b>kalshi.com → Account → API Keys</b>.</div>
+    <div class="input-group">
+      <input type="password" id="api-key-input" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" autocomplete="off" spellcheck="false">
+      <button class="eye-btn" id="eye-btn" title="Show/hide">👁</button>
+    </div>
+    <div class="api-status idle" id="api-status">
+      ○ No key saved
+    </div>
+    <button class="btn-save" id="btn-save-key">Save API Key</button>
+  </div>
+
+  <!-- Trading settings -->
+  <div class="section-label">Trading Settings</div>
+  <div class="settings-card">
+    <div class="setting-row">
+      <div>
+        <div class="setting-key">Auto-Execute Trades</div>
+        <div class="setting-desc">Place orders automatically when edge found</div>
+      </div>
+      <label class="toggle">
+        <input type="checkbox" id="toggle-auto" checked>
+        <span class="toggle-slider"></span>
+      </label>
+    </div>
+    <div class="setting-row">
+      <div>
+        <div class="setting-key">Toast Notifications</div>
+        <div class="setting-desc">Show signal alerts on Kalshi pages</div>
+      </div>
+      <label class="toggle">
+        <input type="checkbox" id="toggle-toast" checked>
+        <span class="toggle-slider"></span>
+      </label>
+    </div>
+    <div class="setting-row">
+      <div>
+        <div class="setting-key">Daily Limit</div>
+        <div class="setting-desc">Max spend per day</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;">
+        <span style="color:var(--muted2);font-family:'DM Mono',monospace;font-size:13px;">$</span>
+        <input type="number" id="daily-limit-input" value="75" min="1" max="500" style="
+          width:60px; background:var(--surface2); border:1px solid var(--border);
+          border-radius:8px; color:var(--text); font-family:'DM Mono',monospace;
+          font-size:13px; padding:5px 8px; text-align:right; outline:none;
+        ">
+      </div>
+    </div>
+    <div class="setting-row">
+      <div>
+        <div class="setting-key">Scan Interval</div>
+        <div class="setting-desc">How often to check markets</div>
+      </div>
+      <select id="scan-interval" style="
+        background:var(--surface2); border:1px solid var(--border);
+        border-radius:8px; color:var(--text); font-family:'DM Mono',monospace;
+        font-size:12px; padding:5px 8px; outline:none; cursor:pointer;
+      ">
+        <option value="1">1 min</option>
+        <option value="5" selected>5 min</option>
+        <option value="15">15 min</option>
+        <option value="30">30 min</option>
+      </select>
+    </div>
+  </div>
+
+  <button class="btn-save" id="btn-save-settings">Save Settings</button>
+</div>
+
+<script src="popup.js"></script>
+</body>
+</html>
